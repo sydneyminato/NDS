@@ -1,7 +1,7 @@
 # NDS (Noise-Driven Synthesis) Architecture v4.6.1
 **A Waveform-Free Acoustic Resynthesis Engine Driven by White Noise and 5-Point Key Scaling**
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25818514.svg)](https://doi.org/10.5281/zenodo.25818514)
 
 - **Author:** sydneyminato
 - **Date:** December 31, 2026
