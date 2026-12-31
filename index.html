@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noise-Driven Synth Lab v4.6.1 (9-Zone + 5-Point Key Scaling + Import JSON)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1c1e21;
+      --muted: #606770;
+      --border: #dfe3e8;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #059669;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1260px; margin: 0 auto; }
+    header { margin-bottom: 16px; }
+    h1 { margin: 0 0 4px 0; font-size: 20px; font-weight: 700; }
+    .subtitle { margin: 0; font-size: 13px; color: var(--muted); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .size-pill {
+      display: inline-block;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
+    .slot {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      background: #fafbfc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slot.priority { border-color: #93c5fd; background: #f8fbff; }
+    .slot.ready { border-color: #6ee7b7; background: #f0fdf4; }
+    .slot-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .slot-meta { font-size: 10px; color: var(--muted); }
+    .slot-status {
+      font-size: 11px;
+      color: #475569;
+      min-height: 15px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .slot-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover:not(:disabled) { background: #1d4ed8; }
+    button.import-btn { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; font-weight: 600; }
+    button.import-btn:hover:not(:disabled) { background: #d1fae5; }
+    button.sm { padding: 3px 7px; font-size: 11px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .ks-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .ks-table th, .ks-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    .ks-table th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #fafbfc;
+    }
+    .ks-table th.col-new {
+      color: #1d4ed8;
+      background: #eff6ff;
+    }
+    .ks-cell {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ks-cell input[type="range"] { flex: 1; min-width: 58px; }
+    .ks-val {
+      width: 48px;
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+    }
+    .curve-wrap {
+      margin-top: 12px;
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .curve-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .control { display: flex; flex-direction: column; gap: 4px; }
+    .control label {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .control label span.val {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    select {
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      background: #fff;
+    }
+    .status { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .tag-rt {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #dcfce7;
+      color: #166534;
+      margin-left: 4px;
+      font-weight: 600;
+    }
+    .tag-re {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #fef3c7;
+      color: #92400e;
+      margin-left: 4px;
+      font-weight: 600;
+    }
+    .kbd-wrap { overflow-x: auto; padding: 8px 0 4px 0; user-select: none; }
+    .piano {
+      position: relative;
+      display: flex;
+      height: 150px;
+      min-width: 960px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .key-white {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0 0 5px 5px;
+      margin: 0 1px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      font-size: 10px;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .key-white.active { background: #dbeafe; border-color: var(--accent); color: var(--accent); }
+    .key-black {
+      position: absolute;
+      top: 4px;
+      width: 18px;
+      height: 60%;
+      background: #1e293b;
+      border: 1px solid #0f172a;
+      border-radius: 0 0 4px 4px;
+      z-index: 2;
+      cursor: pointer;
+    }
+    .key-black.active { background: var(--accent); border-color: #1d4ed8; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Noise-Driven Synth Lab <span class="badge">v4.6.1 5-Point Key Scaling + Import JSON</span></h1>
+      <p class="subtitle">保存した JSON から5点スケーリング・グローバル設定・各ゾーンのバンド設計図をワンクリックで復元＆再生</p>
+    </header>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h2 style="margin:0;">1. 半オクターブ別スロット（9ゾーン）</h2>
+        <span id="dataSizePill" class="size-pill">データ容量: 0 bytes（未抽出）</span>
+      </div>
+      <div id="slotGrid" class="slots"></div>
+      <div class="row">
+        <button id="processAllBtn" class="primary">読み込み済みスロットを一括抽出</button>
+        <button id="demoAllBtn">デモ用 9ゾーン一括合成して抽出</button>
+        <button id="midiBtn">Web MIDI 接続</button>
+        <button id="importJsonBtn" class="import-btn">Import JSON（設定・バンド復元）</button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+        <button id="exportJsonBtn" disabled>Export JSON（全ゾーン＋5点Key Scaling）</button>
+      </div>
+      <div id="status" class="status">まずは各スロットに単音WAV/MP3を読み込むか、「Import JSON」または「デモ用 9ゾーン一括合成して抽出」を押してください。</div>
+    </section>
+
+    <section class="card">
+      <h2>2. キーボードスケーリング・5点ブレイクポイント（C1 / C2 / C3 / C4 / C5 連続補間）</h2>
+      <div style="overflow-x:auto;">
+        <table class="ks-table">
+          <thead>
+            <tr>
+              <th style="width:170px;">パラメータ</th>
+              <th>C1（24）</th>
+              <th>C2（36）</th>
+              <th>C3（48）</th>
+              <th class="col-new">C4（追加/60）</th>
+              <th>C5（72）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>基準Q値 <span class="tag-re">再抽出</span></td>
+              <td><div class="ks-cell"><input id="ksQC1" type="range" min="20" max="500" step="5" value="90" /><span class="ks-val" id="ksQC1Val">90</span></div></td>
+              <td><div class="ks-cell"><input id="ksQC2" type="range" min="20" max="500" step="5" value="180" /><span class="ks-val" id="ksQC2Val">180</span></div></td>
+              <td><div class="ks-cell"><input id="ksQC3" type="range" min="20" max="500" step="5" value="380" /><span class="ks-val" id="ksQC3Val">380</span></div></td>
+              <td><div class="ks-cell"><input id="ksQC4" type="range" min="20" max="550" step="5" value="440" /><span class="ks-val" id="ksQC4Val">440</span></div></td>
+              <td><div class="ks-cell"><input id="ksQC5" type="range" min="20" max="600" step="5" value="500" /><span class="ks-val" id="ksQC5Val">500</span></div></td>
+            </tr>
+            <tr>
+              <td>バンド数 <span class="tag-re">再抽出</span></td>
+              <td><div class="ks-cell"><input id="ksPeaksC1" type="range" min="6" max="48" step="1" value="36" /><span class="ks-val" id="ksPeaksC1Val">36</span></div></td>
+              <td><div class="ks-cell"><input id="ksPeaksC2" type="range" min="6" max="48" step="1" value="24" /><span class="ks-val" id="ksPeaksC2Val">24</span></div></td>
+              <td><div class="ks-cell"><input id="ksPeaksC3" type="range" min="6" max="48" step="1" value="16" /><span class="ks-val" id="ksPeaksC3Val">16</span></div></td>
+              <td><div class="ks-cell"><input id="ksPeaksC4" type="range" min="6" max="40" step="1" value="13" /><span class="ks-val" id="ksPeaksC4Val">13</span></div></td>
+              <td><div class="ks-cell"><input id="ksPeaksC5" type="range" min="6" max="36" step="1" value="10" /><span class="ks-val" id="ksPeaksC5Val">10</span></div></td>
+            </tr>
+            <tr>
+              <td>余韻（秒） <span class="tag-rt">即時</span></td>
+              <td><div class="ks-cell"><input id="ksDecayC1" type="range" min="1.5" max="15.0" step="0.5" value="11.0" /><span class="ks-val" id="ksDecayC1Val">11.0s</span></div></td>
+              <td><div class="ks-cell"><input id="ksDecayC2" type="range" min="1.0" max="14.0" step="0.5" value="7.5" /><span class="ks-val" id="ksDecayC2Val">7.5s</span></div></td>
+              <td><div class="ks-cell"><input id="ksDecayC3" type="range" min="0.8" max="12.0" step="0.2" value="4.5" /><span class="ks-val" id="ksDecayC3Val">4.5s</span></div></td>
+              <td><div class="ks-cell"><input id="ksDecayC4" type="range" min="0.5" max="8.0" step="0.1" value="2.3" /><span class="ks-val" id="ksDecayC4Val">2.3s</span></div></td>
+              <td><div class="ks-cell"><input id="ksDecayC5" type="range" min="0.3" max="6.0" step="0.1" value="1.1" /><span class="ks-val" id="ksDecayC5Val">1.1s</span></div></td>
+            </tr>
+            <tr>
+              <td>アタック帯域 <span class="tag-rt">即時</span></td>
+              <td><div class="ks-cell"><input id="ksAtkFreqC1" type="range" min="400" max="4000" step="50" value="900" /><span class="ks-val" id="ksAtkFreqC1Val">900Hz</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkFreqC2" type="range" min="400" max="5000" step="50" value="1150" /><span class="ks-val" id="ksAtkFreqC2Val">1150Hz</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkFreqC3" type="range" min="600" max="6000" step="50" value="1600" /><span class="ks-val" id="ksAtkFreqC3Val">1600Hz</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkFreqC4" type="range" min="800" max="7000" step="50" value="2300" /><span class="ks-val" id="ksAtkFreqC4Val">2300Hz</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkFreqC5" type="range" min="1000" max="8000" step="50" value="3200" /><span class="ks-val" id="ksAtkFreqC5Val">3200Hz</span></div></td>
+            </tr>
+            <tr>
+              <td>アタック量倍率 <span class="tag-rt">即時</span></td>
+              <td><div class="ks-cell"><input id="ksAtkAmtC1" type="range" min="0.2" max="2.0" step="0.05" value="1.40" /><span class="ks-val" id="ksAtkAmtC1Val">1.40x</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkAmtC2" type="range" min="0.2" max="2.0" step="0.05" value="1.20" /><span class="ks-val" id="ksAtkAmtC2Val">1.20x</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkAmtC3" type="range" min="0.2" max="2.0" step="0.05" value="1.00" /><span class="ks-val" id="ksAtkAmtC3Val">1.00x</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkAmtC4" type="range" min="0.2" max="2.0" step="0.05" value="0.92" /><span class="ks-val" id="ksAtkAmtC4Val">0.92x</span></div></td>
+              <td><div class="ks-cell"><input id="ksAtkAmtC5" type="range" min="0.2" max="2.0" step="0.05" value="0.85" /><span class="ks-val" id="ksAtkAmtC5Val">0.85x</span></div></td>
+            </tr>
+            <tr>
+              <td>胴鳴り量倍率 <span class="tag-rt">即時</span></td>
+              <td><div class="ks-cell"><input id="ksBodyC1" type="range" min="0.0" max="1.6" step="0.05" value="1.20" /><span class="ks-val" id="ksBodyC1Val">1.20x</span></div></td>
+              <td><div class="ks-cell"><input id="ksBodyC2" type="range" min="0.0" max="1.6" step="0.05" value="0.95" /><span class="ks-val" id="ksBodyC2Val">0.95x</span></div></td>
+              <td><div class="ks-cell"><input id="ksBodyC3" type="range" min="0.0" max="1.6" step="0.05" value="0.55" /><span class="ks-val" id="ksBodyC3Val">0.55x</span></div></td>
+              <td><div class="ks-cell"><input id="ksBodyC4" type="range" min="0.0" max="1.6" step="0.05" value="0.22" /><span class="ks-val" id="ksBodyC4Val">0.22x</span></div></td>
+              <td><div class="ks-cell"><input id="ksBodyC5" type="range" min="0.0" max="1.6" step="0.05" value="0.05" /><span class="ks-val" id="ksBodyC5Val">0.05x</span></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="curve-wrap">
+        <div class="curve-legend">
+          <span><i class="dot" style="background:#2563eb;"></i>余韻（Decay）</span>
+          <span><i class="dot" style="background:#059669;"></i>基準Q値</span>
+          <span><i class="dot" style="background:#d97706;"></i>アタック帯域</span>
+          <span><i class="dot" style="background:#7c3aed;"></i>胴鳴り量</span>
+        </div>
+        <svg id="curveSvg" viewBox="0 0 600 130" width="100%" height="130" style="display:block;"></svg>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. グローバルパラメータ</h2>
+      <div class="grid">
+        <div class="control">
+          <label>Q値勾配（高域への傾き） <span class="val" id="qSlopeVal">1.60</span></label>
+          <input id="qSlope" type="range" min="-1.0" max="2.0" step="0.05" value="1.60" />
+        </div>
+        <div class="control">
+          <label>FFT解像度モード</label>
+          <select id="fftMode">
+            <option value="auto" selected>自動（低域16384 / 中高域8192）</option>
+            <option value="32768">高精細 32768（低域向け・約1.3Hz刻み）</option>
+            <option value="16384">標準高域 16384（約2.7Hz刻み）</option>
+            <option value="8192">軽量 8192（約5.4Hz刻み）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label>アタック減衰（ms） <span class="val" id="atkDecayVal">22</span></label>
+          <input id="atkDecay" type="range" min="8" max="120" step="2" value="22" />
+        </div>
+        <div class="control">
+          <label>アタック量（全体・即時） <span class="val" id="atkMixVal">0.12</span></label>
+          <input id="atkMix" type="range" min="0" max="1.2" step="0.02" value="0.12" />
+        </div>
+        <div class="control">
+          <label>胴鳴り量（全体・即時） <span class="val" id="bodyMixVal">0.18</span></label>
+          <input id="bodyMix" type="range" min="0" max="0.8" step="0.02" value="0.18" />
+        </div>
+        <div class="control">
+          <label>生成時間（秒） <span class="val" id="durSecVal">12.0</span></label>
+          <input id="durSec" type="range" min="2.0" max="20.0" step="0.5" value="12.0" />
+        </div>
+        <div class="control">
+          <label>余韻スケール（Decay Scale） <span class="val" id="decayScaleVal">6.0</span></label>
+          <input id="decayScale" type="range" min="0.5" max="12.0" step="0.5" value="6.0" />
+        </div>
+        <div class="control">
+          <label>マスター音量（即時） <span class="val" id="masterVolVal">0.25 (-12.0 dB)</span></label>
+          <input id="masterVol" type="range" min="0.05" max="1.00" step="0.05" value="0.25" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. テスト鍵盤（C1 〜 C5 / 最近傍ゾーン自動選択・ポリフォニック）</h2>
+      <div class="kbd-wrap">
+        <div id="piano" class="piano"></div>
+      </div>
+      <div class="hint">
+        PCキーボード操作：白鍵 <b>A S D F G H J K</b>（C2〜C3）、黒鍵 <b>W E T Y U</b> ／ 画面の鍵盤クリック ／ <b>Web MIDI</b> 入力に対応。
+        <span id="lastZoneInfo" style="margin-left:8px;font-weight:600;color:#2563eb;"></span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      let audioCtx = null;
+      let attackBuffer = null;
+      let bodyBuffer = null;
+      let midiStatusText = "未接続";
+      const activeKeyEls = new Map();
+
+      const zones = [
+        { id: "C1",  midi: 24, f0: 32.70,  autoFft: 16384, minHz: 28,  minGap: 10, priority: true,  origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "F#1", midi: 30, f0: 46.25,  autoFft: 16384, minHz: 40,  minGap: 12, priority: false, origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "C2",  midi: 36, f0: 65.41,  autoFft: 16384, minHz: 55,  minGap: 15, priority: true,  origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "F#2", midi: 42, f0: 92.50,  autoFft: 16384, minHz: 80,  minGap: 20, priority: false, origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "C3",  midi: 48, f0: 130.81, autoFft: 8192,  minHz: 115, minGap: 28, priority: false, origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "F#3", midi: 54, f0: 185.00, autoFft: 8192,  minHz: 160, minGap: 34, priority: false, origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "C4",  midi: 60, f0: 261.63, autoFft: 8192,  minHz: 220, minGap: 40, priority: true,  origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "F#4", midi: 66, f0: 369.99, autoFft: 8192,  minHz: 310, minGap: 50, priority: false, origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+        { id: "C5",  midi: 72, f0: 523.25, autoFft: 8192,  minHz: 440, minGap: 60, priority: false, origBuf: null, harmBuf: null, bands: null, label: "未読み込み" },
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const getCtx = () => {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      };
+      const setStatus = (msg) => { $("status").textContent = msg; };
+
+      function interp5(midi, vC1, vC2, vC3, vC4, vC5) {
+        if (midi <= 24) return vC1;
+        if (midi <= 36) return vC1 + (vC2 - vC1) * ((midi - 24) / 12);
+        if (midi <= 48) return vC2 + (vC3 - vC2) * ((midi - 36) / 12);
+        if (midi <= 60) return vC3 + (vC4 - vC3) * ((midi - 48) / 12);
+        if (midi < 72)  return vC4 + (vC5 - vC4) * ((midi - 60) / 12);
+        return vC5;
+      }
+
+      function getKeyScaling(midi) {
+        return {
+          q: interp5(midi, Number($("ksQC1").value), Number($("ksQC2").value), Number($("ksQC3").value), Number($("ksQC4").value), Number($("ksQC5").value)),
+          peaks: Math.round(interp5(midi, Number($("ksPeaksC1").value), Number($("ksPeaksC2").value), Number($("ksPeaksC3").value), Number($("ksPeaksC4").value), Number($("ksPeaksC5").value))),
+          decaySec: interp5(midi, Number($("ksDecayC1").value), Number($("ksDecayC2").value), Number($("ksDecayC3").value), Number($("ksDecayC4").value), Number($("ksDecayC5").value)),
+          atkFreq: interp5(midi, Number($("ksAtkFreqC1").value), Number($("ksAtkFreqC2").value), Number($("ksAtkFreqC3").value), Number($("ksAtkFreqC4").value), Number($("ksAtkFreqC5").value)),
+          atkAmt: interp5(midi, Number($("ksAtkAmtC1").value), Number($("ksAtkAmtC2").value), Number($("ksAtkAmtC3").value), Number($("ksAtkAmtC4").value), Number($("ksAtkAmtC5").value)),
+          bodyAmt: interp5(midi, Number($("ksBodyC1").value), Number($("ksBodyC2").value), Number($("ksBodyC3").value), Number($("ksBodyC4").value), Number($("ksBodyC5").value)),
+        };
+      }
+
+      function drawCurves() {
+        const svg = $("curveSvg");
+        const W = 600, H = 130, padL = 24, padR = 16, padT = 12, padB = 22;
+        const innerW = W - padL - padR, innerH = H - padT - padB;
+        const xOf = (midi) => padL + ((midi - 24) / 48) * innerW;
+        const yOf = (norm) => padT + (1 - Math.max(0, Math.min(1, norm))) * innerH;
+
+        const gridLines = [
+          { m: 24, l: "C1", bold: false },
+          { m: 36, l: "C2", bold: false },
+          { m: 48, l: "C3", bold: false },
+          { m: 60, l: "C4", bold: true },
+          { m: 72, l: "C5", bold: false }
+        ].map(g =>
+          `<line x1="${xOf(g.m)}" y1="${padT}" x2="${xOf(g.m)}" y2="${H - padB}" stroke="${g.bold ? "#93c5fd" : "#e2e8f0"}" stroke-width="${g.bold ? 1.5 : 1}" />` +
+          `<text x="${xOf(g.m)}" y="${H - 5}" text-anchor="middle" font-size="10" font-weight="${g.bold ? 700 : 400}" fill="${g.bold ? "#1d4ed8" : "#64748b"}">${g.l}</text>`
+        ).join("");
+
+        const bpMidis = [24, 36, 48, 60, 72];
+        const mkPath = (color, fn) => {
+          const pts = [];
+          for (let m = 24; m <= 72; m += 2) pts.push(`${xOf(m).toFixed(1)},${yOf(fn(getKeyScaling(m))).toFixed(1)}`);
+          const dots = bpMidis.map(m =>
+            `<circle cx="${xOf(m).toFixed(1)}" cy="${yOf(fn(getKeyScaling(m))).toFixed(1)}" r="3.2" fill="${color}" stroke="#fff" stroke-width="1" />`
+          ).join("");
+          return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${pts.join(" ")}" />` + dots;
+        };
+
+        svg.innerHTML =
+          gridLines +
+          mkPath("#2563eb", (s) => s.decaySec / 15.0) +
+          mkPath("#059669", (s) => s.q / 600.0) +
+          mkPath("#d97706", (s) => s.atkFreq / 8000.0) +
+          mkPath("#7c3aed", (s) => s.bodyAmt / 1.6);
+      }
+
+      const formatMasterVol = (v) => {
+        const num = Number(v);
+        const db = (20 * Math.log10(Math.max(num, 1e-4))).toFixed(1);
+        return `${num.toFixed(2)} (${db} dB)`;
+      };
+
+      const bindings = [
+        ["ksQC1", "ksQC1Val", (v) => v], ["ksQC2", "ksQC2Val", (v) => v], ["ksQC3", "ksQC3Val", (v) => v], ["ksQC4", "ksQC4Val", (v) => v], ["ksQC5", "ksQC5Val", (v) => v],
+        ["ksPeaksC1", "ksPeaksC1Val", (v) => v], ["ksPeaksC2", "ksPeaksC2Val", (v) => v], ["ksPeaksC3", "ksPeaksC3Val", (v) => v], ["ksPeaksC4", "ksPeaksC4Val", (v) => v], ["ksPeaksC5", "ksPeaksC5Val", (v) => v],
+        ["ksDecayC1", "ksDecayC1Val", (v) => `${Number(v).toFixed(1)}s`],
+        ["ksDecayC2", "ksDecayC2Val", (v) => `${Number(v).toFixed(1)}s`],
+        ["ksDecayC3", "ksDecayC3Val", (v) => `${Number(v).toFixed(1)}s`],
+        ["ksDecayC4", "ksDecayC4Val", (v) => `${Number(v).toFixed(1)}s`],
+        ["ksDecayC5", "ksDecayC5Val", (v) => `${Number(v).toFixed(1)}s`],
+        ["ksAtkFreqC1", "ksAtkFreqC1Val", (v) => `${v}Hz`],
+        ["ksAtkFreqC2", "ksAtkFreqC2Val", (v) => `${v}Hz`],
+        ["ksAtkFreqC3", "ksAtkFreqC3Val", (v) => `${v}Hz`],
+        ["ksAtkFreqC4", "ksAtkFreqC4Val", (v) => `${v}Hz`],
+        ["ksAtkFreqC5", "ksAtkFreqC5Val", (v) => `${v}Hz`],
+        ["ksAtkAmtC1", "ksAtkAmtC1Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksAtkAmtC2", "ksAtkAmtC2Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksAtkAmtC3", "ksAtkAmtC3Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksAtkAmtC4", "ksAtkAmtC4Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksAtkAmtC5", "ksAtkAmtC5Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksBodyC1", "ksBodyC1Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksBodyC2", "ksBodyC2Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksBodyC3", "ksBodyC3Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksBodyC4", "ksBodyC4Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["ksBodyC5", "ksBodyC5Val", (v) => `${Number(v).toFixed(2)}x`],
+        ["qSlope", "qSlopeVal", (v) => Number(v).toFixed(2)],
+        ["atkDecay", "atkDecayVal", (v) => v],
+        ["atkMix", "atkMixVal", (v) => Number(v).toFixed(2)],
+        ["bodyMix", "bodyMixVal", (v) => Number(v).toFixed(2)],
+        ["durSec", "durSecVal", (v) => Number(v).toFixed(1)],
+        ["decayScale", "decayScaleVal", (v) => Number(v).toFixed(1)],
+        ["masterVol", "masterVolVal", formatMasterVol],
+      ];
+
+      function syncAllLabels() {
+        bindings.forEach(([id, out, fmt]) => {
+          $(out).textContent = fmt($(id).value);
+        });
+      }
+
+      bindings.forEach(([id, out, fmt]) => {
+        $(id).addEventListener("input", () => {
+          $(out).textContent = fmt($(id).value);
+          if (id.startsWith("ks")) {
+            drawCurves();
+            if (id.startsWith("ksQ") || id.startsWith("ksPeaks")) renderSlots();
+          }
+        });
+      });
+      $("fftMode").addEventListener("change", renderSlots);
+
+      function getZoneParams(z) {
+        const ks = getKeyScaling(z.midi);
+        const fftSize = $("fftMode").value === "auto" ? z.autoFft : Number($("fftMode").value);
+        return { maxPeaks: ks.peaks, baseQ: Math.round(ks.q), fftSize };
+      }
+
+      function updateDataSizeBadge() {
+        const ready = zones.filter((z) => z.bands);
+        const totalBands = ready.reduce((sum, z) => sum + z.bands.length, 0);
+        const binaryBytes = totalBands * 16 + 30 * 4;
+        $("dataSizePill").textContent =
+          ready.length
+            ? `バイナリ想定: ${binaryBytes.toLocaleString()} bytes (~${(binaryBytes / 1024).toFixed(2)} KB) / ${ready.length}ゾーン・計${totalBands}バンド`
+            : "データ容量: 0 bytes（未抽出）";
+      }
+
+      function normalizeMonoArray(arr, targetPeak = 0.85) {
+        let max = 1e-6;
+        for (let i = 0; i < arr.length; i++) {
+          const a = Math.abs(arr[i]);
+          if (a > max) max = a;
+        }
+        const scale = targetPeak / max;
+        for (let i = 0; i < arr.length; i++) arr[i] *= scale;
+      }
+
+      function applyFadeOut(arr, sr, sec = 0.2) {
+        const fadeLen = Math.min(arr.length, Math.floor(sr * sec));
+        for (let i = 0; i < fadeLen; i++) arr[arr.length - 1 - i] *= i / fadeLen;
+      }
+
+      function fft(re, im) {
+        const n = re.length;
+        for (let i = 1, j = 0; i < n; i++) {
+          let bit = n >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+        }
+        for (let len = 2; len <= n; len <<= 1) {
+          const ang = (-2 * Math.PI) / len;
+          const wlenR = Math.cos(ang), wlenI = Math.sin(ang);
+          for (let i = 0; i < n; i += len) {
+            let wr = 1, wi = 0;
+            for (let j = 0; j < len / 2; j++) {
+              const uR = re[i + j], uI = im[i + j];
+              const vR = re[i + j + len / 2] * wr - im[i + j + len / 2] * wi;
+              const vI = re[i + j + len / 2] * wi + im[i + j + len / 2] * wr;
+              re[i + j] = uR + vR; im[i + j] = uI + vI;
+              re[i + j + len / 2] = uR - vR; im[i + j + len / 2] = uI - vI;
+              const nwr = wr * wlenR - wi * wlenI;
+              wi = wr * wlenI + wi * wlenR;
+              wr = nwr;
+            }
+          }
+        }
+      }
+
+      function toMono(buffer) {
+        const ch0 = buffer.getChannelData(0);
+        if (buffer.numberOfChannels === 1) return Float32Array.from(ch0);
+        const ch1 = buffer.getChannelData(1);
+        const out = new Float32Array(buffer.length);
+        for (let i = 0; i < out.length; i++) out[i] = 0.5 * (ch0[i] + ch1[i]);
+        return out;
+      }
+
+      function renderSlots() {
+        const grid = $("slotGrid");
+        grid.innerHTML = "";
+        zones.forEach((z) => {
+          const zp = getZoneParams(z);
+          const card = document.createElement("div");
+          card.className = "slot" + (z.priority ? " priority" : "") + (z.harmBuf ? " ready" : "");
+          card.innerHTML = `
+            <div class="slot-head">
+              <span>${z.id}${z.priority ? " ★" : ""}</span>
+              <span class="slot-meta">${z.f0.toFixed(1)}Hz</span>
+            </div>
+            <div class="slot-meta">${zp.maxPeaks}バンド / Q=${zp.baseQ} / FFT ${zp.fftSize}</div>
+            <div class="slot-status">${z.label}</div>
+            <div class="slot-actions">
+              <button class="sm" id="load-${z.id}">読込</button>
+              <button class="sm" id="demo-${z.id}">デモ</button>
+              <button class="sm" id="proc-${z.id}" ${z.origBuf ? "" : "disabled"}>抽出</button>
+              <button class="sm" id="play-${z.id}" ${z.harmBuf ? "" : "disabled"}>試聴</button>
+            </div>
+            <input type="file" accept="audio/*" hidden id="file-${z.id}" />
+          `;
+          grid.appendChild(card);
+
+          $(`load-${z.id}`).addEventListener("click", () => $(`file-${z.id}`).click());
+          $(`file-${z.id}`).addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const arr = await file.arrayBuffer();
+            z.origBuf = await getCtx().decodeAudioData(arr);
+            z.label = `${file.name} (${z.origBuf.duration.toFixed(1)}s)`;
+            renderSlots();
+            setStatus(`${z.id} に ${file.name} を読み込みました。`);
+          });
+          $(`demo-${z.id}`).addEventListener("click", () => {
+            synthesizeDemoZone(z);
+            renderSlots();
+          });
+          $(`proc-${z.id}`).addEventListener("click", () => processZone(z));
+          $(`play-${z.id}`).addEventListener("click", () => triggerNote(z.midi, 115));
+        });
+        updateDataSizeBadge();
+      }
+
+      function synthesizeDemoZone(z) {
+        const sr = 44100;
+        const dur = z.midi <= 36 ? 5.0 : 3.5;
+        const len = Math.floor(sr * dur);
+        const buf = getCtx().createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        const B = z.midi <= 30 ? 0.00012 : 0.00022;
+        const maxH = z.midi <= 30 ? 48 : 24;
+
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          let sample = 0;
+          for (let h = 1; h <= maxH; h++) {
+            const fh = h * z.f0 * Math.sqrt(1 + B * h * h);
+            if (fh > sr * 0.45) break;
+            const amp = 1 / Math.pow(h, 0.90);
+            const decayRate = (0.45 + h * (z.midi <= 30 ? 0.14 : 0.28)) * Math.pow(1.18, (z.midi - 24) / 12);
+            const env = (1 - Math.exp(-t * 350)) * Math.exp(-t * decayRate);
+            sample += amp * env * Math.sin(2 * Math.PI * fh * t + h * 0.37);
+          }
+          data[i] = sample * 0.22 + (Math.random() * 2 - 1) * 0.32 * Math.exp(-t * 95);
+        }
+        z.origBuf = buf;
+        z.label = `デモ ${z.id} (${dur.toFixed(1)}s)`;
+      }
+
+      function analyzePeaksForZone(mono, sr, z, qSlope) {
+        const { maxPeaks, baseQ, fftSize } = getZoneParams(z);
+        const startOffset = Math.min(Math.floor(sr * 0.015), Math.max(0, mono.length - fftSize));
+        const re = new Float32Array(fftSize), im = new Float32Array(fftSize);
+        for (let i = 0; i < fftSize; i++) {
+          const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (fftSize - 1)));
+          re[i] = (startOffset + i < mono.length ? mono[startOffset + i] : 0) * w;
+        }
+        fft(re, im);
+
+        const half = fftSize / 2, mag = new Float32Array(half);
+        let maxMag = 1e-9;
+        for (let i = 0; i < half; i++) {
+          const m = Math.hypot(re[i], im[i]);
+          mag[i] = m; if (m > maxMag) maxMag = m;
+        }
+        for (let i = 0; i < half; i++) mag[i] /= maxMag;
+
+        const candidates = [];
+        const minBin = Math.max(2, Math.floor((z.minHz * fftSize) / sr));
+        const maxBin = Math.min(half - 2, Math.floor((12000 * fftSize) / sr));
+        for (let i = minBin; i < maxBin; i++) {
+          if (mag[i] > mag[i - 1] && mag[i] > mag[i + 1] && mag[i] > 0.009) {
+            const a = mag[i - 1], b = mag[i], c = mag[i + 1];
+            const delta = 0.5 * (a - c) / (a - 2 * b + c || 1e-9);
+            candidates.push({ hz: ((i + delta) * sr) / fftSize, gain: mag[i] });
+          }
+        }
+        candidates.sort((x, y) => y.gain - x.gain);
+
+        const selected = [];
+        for (const c of candidates) {
+          if (selected.length >= maxPeaks) break;
+          if (!selected.some((s) => Math.abs(s.hz - c.hz) < Math.max(z.minGap, s.hz * 0.022))) selected.push(c);
+        }
+        selected.sort((a, b) => a.hz - b.hz);
+
+        const refHz = z.f0;
+        const octFromC1 = Math.max(0, (z.midi - 24) / 12);
+        const baseDecay = 4200 * Math.pow(0.58, octFromC1);
+
+        return selected.map((p) => {
+          const octaves = Math.max(0, Math.log2(Math.max(p.hz, 20) / Math.max(refHz, 20)));
+          const q = Math.max(15, Math.min(1200, baseQ * Math.pow(2, qSlope * octaves * 0.52)));
+          const decayMs = Math.max(120, Math.min(5000, baseDecay / Math.pow(Math.max(1, p.hz / refHz), 1.15)));
+          return { center_hz: p.hz, q, gain: p.gain, decay_ms: decayMs };
+        });
+      }
+
+      async function ensureSharedLayers(sr, durSec) {
+        const aLen = Math.floor(sr * Math.min(durSec, 0.4));
+        const aBuf = getCtx().createBuffer(1, aLen, sr);
+        const aData = aBuf.getChannelData(0);
+        const atkDecaySec = Number($("atkDecay").value) / 1000;
+        for (let i = 0; i < aLen; i++) {
+          const t = i / sr;
+          const env = (1 - Math.exp(-t * 1500)) * Math.exp(-t / Math.max(0.004, atkDecaySec));
+          aData[i] = (Math.random() * 2 - 1) * env;
+        }
+        normalizeMonoArray(aData, 0.85);
+        attackBuffer = aBuf;
+
+        const bLen = Math.floor(sr * durSec);
+        const bOff = new OfflineAudioContext(1, bLen, sr);
+        const bnBuf = bOff.createBuffer(1, bLen, sr);
+        const bnData = bnBuf.getChannelData(0);
+        for (let i = 0; i < bLen; i++) bnData[i] = Math.random() * 2 - 1;
+        [{ hz: 72, q: 2.2, g: 0.55, d: 3.2 }, { hz: 98, q: 3.0, g: 0.45, d: 2.4 }].forEach((b) => {
+          const s = bOff.createBufferSource(); s.buffer = bnBuf;
+          const bp = bOff.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = b.hz; bp.Q.value = b.q;
+          const lp = bOff.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 120;
+          const g = bOff.createGain();
+          g.gain.setValueAtTime(0.0001, 0);
+          g.gain.linearRampToValueAtTime(b.g, 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0008, Math.min(durSec, b.d));
+          s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(bOff.destination);
+          s.start(0);
+        });
+        const bRen = await bOff.startRendering();
+        normalizeMonoArray(bRen.getChannelData(0), 0.85);
+        applyFadeOut(bRen.getChannelData(0), sr, 0.25);
+        bodyBuffer = bRen;
+      }
+
+      // Render a zone directly from band blueprint (used by both extraction & JSON import)
+      async function renderZoneFromBands(z, bands, sr = 44100) {
+        const dur = Number($("durSec").value);
+        const decayScale = Number($("decayScale").value);
+        const preRollSec = 1.2;
+        const totalLen = Math.floor(sr * (dur + preRollSec));
+        const off = new OfflineAudioContext(1, totalLen, sr);
+        const noiseBuf = off.createBuffer(1, totalLen, sr);
+        const nd = noiseBuf.getChannelData(0);
+        for (let i = 0; i < totalLen; i++) nd[i] = Math.random() * 2 - 1;
+
+        const master = off.createGain(); master.gain.value = 0.55; master.connect(off.destination);
+        bands.forEach((b) => {
+          const src = off.createBufferSource(); src.buffer = noiseBuf;
+          const f1 = off.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.value = b.center_hz; f1.Q.value = b.q;
+          const f2 = off.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.value = b.center_hz; f2.Q.value = Math.max(10, b.q * 0.65);
+          const g = off.createGain();
+          g.gain.setValueAtTime(0.0001, 0);
+          g.gain.setValueAtTime(0.0001, preRollSec);
+          g.gain.linearRampToValueAtTime(b.gain * Math.pow(b.q, 0.72) * 0.35, preRollSec + 0.003);
+          const targetEnd = Math.min(dur, Math.max(0.25, (b.decay_ms / 1000) * decayScale));
+          g.gain.exponentialRampToValueAtTime(0.0008, preRollSec + targetEnd);
+          src.connect(f1); f1.connect(f2); f2.connect(g); g.connect(master);
+          src.start(0);
+        });
+
+        const rendered = await off.startRendering();
+        const outLen = Math.floor(sr * dur);
+        const hBuf = getCtx().createBuffer(1, outLen, sr);
+        const hData = hBuf.getChannelData(0);
+        const rData = rendered.getChannelData(0);
+        const offset = Math.floor(sr * preRollSec);
+        for (let i = 0; i < outLen; i++) hData[i] = rData[offset + i] || 0;
+        normalizeMonoArray(hData, 0.85);
+        applyFadeOut(hData, sr, 0.2);
+
+        z.harmBuf = hBuf;
+        z.bands = bands;
+      }
+
+      async function processZone(z) {
+        if (!z.origBuf) return;
+        const zp = getZoneParams(z);
+        setStatus(`${z.id} を解析・抽出中（${zp.maxPeaks}バンド / Q=${zp.baseQ} / FFT ${zp.fftSize}）...`);
+        const sr = z.origBuf.sampleRate;
+        const dur = Number($("durSec").value);
+        const bands = analyzePeaksForZone(toMono(z.origBuf), sr, z, Number($("qSlope").value));
+        await renderZoneFromBands(z, bands, sr);
+        z.label = `抽出済 (${bands.length}バンド)`;
+        await ensureSharedLayers(sr, dur);
+        $("exportJsonBtn").disabled = false;
+        renderSlots();
+      }
+
+      async function processAllLoaded() {
+        const loaded = zones.filter((z) => z.origBuf);
+        if (!loaded.length) { setStatus("先にいずれかのスロットへ音源を読み込んでください。"); return; }
+        for (const z of loaded) await processZone(z);
+        setStatus(`一括抽出完了（${loaded.length}ゾーン有効 / MIDI: ${midiStatusText}）。`);
+      }
+
+      function applyArrayToSliders(ids, arr) {
+        if (!Array.isArray(arr)) return;
+        ids.forEach((id, i) => {
+          if (arr[i] !== undefined && $(id)) $(id).value = arr[i];
+        });
+      }
+
+      async function importPresetJson(data) {
+        // 1. Restore 5-point Key Scaling
+        if (data.key_scaling) {
+          const ks = data.key_scaling;
+          applyArrayToSliders(["ksQC1", "ksQC2", "ksQC3", "ksQC4", "ksQC5"], ks.q);
+          applyArrayToSliders(["ksPeaksC1", "ksPeaksC2", "ksPeaksC3", "ksPeaksC4", "ksPeaksC5"], ks.peaks);
+          applyArrayToSliders(["ksDecayC1", "ksDecayC2", "ksDecayC3", "ksDecayC4", "ksDecayC5"], ks.decay_sec);
+          applyArrayToSliders(["ksAtkFreqC1", "ksAtkFreqC2", "ksAtkFreqC3", "ksAtkFreqC4", "ksAtkFreqC5"], ks.atk_freq_hz);
+          applyArrayToSliders(["ksAtkAmtC1", "ksAtkAmtC2", "ksAtkAmtC3", "ksAtkAmtC4", "ksAtkAmtC5"], ks.atk_amt);
+          applyArrayToSliders(["ksBodyC1", "ksBodyC2", "ksBodyC3", "ksBodyC4", "ksBodyC5"], ks.body_amt);
+        }
+
+        // 2. Restore global parameters
+        if (data.global) {
+          const g = data.global;
+          if (g.qSlope !== undefined) $("qSlope").value = g.qSlope;
+          if (g.fftMode !== undefined) $("fftMode").value = g.fftMode;
+          if (g.atkDecay !== undefined) $("atkDecay").value = g.atkDecay;
+          if (g.atkMix !== undefined) $("atkMix").value = g.atkMix;
+          if (g.bodyMix !== undefined) $("bodyMix").value = g.bodyMix;
+          if (g.durSec !== undefined) $("durSec").value = g.durSec;
+          if (g.decayScale !== undefined) $("decayScale").value = g.decayScale;
+          if (g.masterVol !== undefined) $("masterVol").value = g.masterVol;
+        }
+
+        syncAllLabels();
+        drawCurves();
+
+        // 3. Rebuild zones directly from JSON band blueprints
+        const sr = getCtx().sampleRate || 44100;
+        const dur = Number($("durSec").value);
+        let restoredCount = 0;
+
+        if (Array.isArray(data.zones) && data.zones.length > 0) {
+          for (const zData of data.zones) {
+            const target = zones.find((z) => z.id === zData.id || z.midi === zData.midi);
+            if (!target || !Array.isArray(zData.bands)) continue;
+            setStatus(`JSON復元中: ${target.id} (${zData.bands.length}バンド)...`);
+            await renderZoneFromBands(target, zData.bands, sr);
+            target.label = `JSON復元 (${zData.bands.length}バンド)`;
+            restoredCount++;
+          }
+          await ensureSharedLayers(sr, dur);
+          $("exportJsonBtn").disabled = false;
+        }
+
+        renderSlots();
+        setStatus(
+          restoredCount > 0
+            ? `JSON復元完了: スライダー＋${restoredCount}ゾーンの音を復元しました。そのまま鍵盤・MIDIで演奏できます。`
+            : `JSON復元完了: スライダーとカーブ設定を復元しました（バンドデータなし）。`
+        );
+      }
+
+      $("importJsonBtn").addEventListener("click", () => $("importJsonInput").click());
+      $("importJsonInput").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          await importPresetJson(data);
+        } catch (err) {
+          setStatus(`JSONの読み込みに失敗しました: ${err.message}`);
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      function findNearestZone(midiNote) {
+        const ready = zones.filter((z) => z.harmBuf);
+        if (!ready.length) return null;
+        return ready.reduce((best, cur) =>
+          Math.abs(cur.midi - midiNote) < Math.abs(best.midi - midiNote) ? cur : best
+        );
+      }
+
+      function triggerNote(midiNote, velocity = 100) {
+        const zone = findNearestZone(midiNote);
+        if (!zone) return;
+        const ctx = getCtx();
+        const now = ctx.currentTime;
+        const rate = Math.pow(2, (midiNote - zone.midi) / 12);
+        const velGain = Number($("masterVol").value) * (velocity / 127);
+        const ks = getKeyScaling(midiNote);
+
+        const durSec = Number($("durSec").value);
+        const noteDecaySec = Math.max(0.25, Math.min(durSec, ks.decaySec));
+        const hSrc = ctx.createBufferSource();
+        const hGain = ctx.createGain();
+        hSrc.buffer = zone.harmBuf;
+        hSrc.playbackRate.value = rate;
+        hGain.gain.setValueAtTime(velGain * 0.85, now);
+        hGain.gain.exponentialRampToValueAtTime(0.0005, now + noteDecaySec);
+        hSrc.connect(hGain); hGain.connect(ctx.destination);
+        hSrc.start(now);
+        hSrc.stop(now + noteDecaySec + 0.05);
+
+        const atkMix = Number($("atkMix").value) * ks.atkAmt;
+        if (attackBuffer && atkMix > 0.001) {
+          const aSrc = ctx.createBufferSource();
+          const aBp = ctx.createBiquadFilter();
+          const aLp = ctx.createBiquadFilter();
+          const aGain = ctx.createGain();
+          aSrc.buffer = attackBuffer;
+          aBp.type = "bandpass";
+          aBp.frequency.value = ks.atkFreq;
+          aBp.Q.value = 1.4;
+          aLp.type = "lowpass";
+          aLp.frequency.value = Math.min(ctx.sampleRate * 0.45, ks.atkFreq * 2.2);
+          aGain.gain.value = velGain * atkMix * 0.48;
+          aSrc.connect(aBp); aBp.connect(aLp); aLp.connect(aGain); aGain.connect(ctx.destination);
+          aSrc.start(now);
+        }
+
+        const bodyMix = Number($("bodyMix").value) * ks.bodyAmt;
+        if (bodyBuffer && bodyMix > 0.001) {
+          const bSrc = ctx.createBufferSource();
+          const bGain = ctx.createGain();
+          bSrc.buffer = bodyBuffer;
+          bGain.gain.value = velGain * bodyMix * 0.65;
+          bSrc.connect(bGain); bGain.connect(ctx.destination);
+          bSrc.start(now);
+        }
+
+        $("lastZoneInfo").textContent =
+          `ゾーン:${zone.id} (${zone.bands.length}ch) / MIDI:${midiNote} / 余韻:${noteDecaySec.toFixed(2)}s / Atk:${Math.round(ks.atkFreq)}Hz (${ks.atkAmt.toFixed(2)}x) / Body:${ks.bodyAmt.toFixed(2)}x`;
+        const el = activeKeyEls.get(midiNote);
+        if (el) {
+          el.classList.add("active");
+          setTimeout(() => el.classList.remove("active"), 180);
+        }
+      }
+
+      function buildKeyboard() {
+        const piano = $("piano");
+        const whiteOrder = [0, 2, 4, 5, 7, 9, 11];
+        const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        const startMidi = 24, endMidi = 72;
+        const whiteKeys = [];
+        for (let m = startMidi; m <= endMidi; m++) if (whiteOrder.includes(m % 12)) whiteKeys.push(m);
+        const totalWhite = whiteKeys.length;
+        whiteKeys.forEach((m, idx) => {
+          const el = document.createElement("div");
+          el.className = "key-white";
+          el.textContent = noteNames[m % 12] + Math.floor(m / 12 - 1);
+          el.addEventListener("pointerdown", () => triggerNote(m, 110));
+          piano.appendChild(el);
+          activeKeyEls.set(m, el);
+
+          const next = m + 1;
+          if (next <= endMidi && !whiteOrder.includes(next % 12)) {
+            const b = document.createElement("div");
+            b.className = "key-black";
+            b.style.left = `calc(${((idx + 1) / totalWhite) * 100}% - 9px)`;
+            b.addEventListener("pointerdown", (e) => { e.stopPropagation(); triggerNote(next, 110); });
+            piano.appendChild(b);
+            activeKeyEls.set(next, b);
+          }
+        });
+      }
+
+      const pcMap = { a: 36, w: 37, s: 38, e: 39, d: 40, f: 41, t: 42, g: 43, y: 44, h: 45, u: 46, j: 47, k: 48 };
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+        const note = pcMap[e.key.toLowerCase()];
+        if (note !== undefined) triggerNote(note, 110);
+      });
+
+      async function connectMIDI() {
+        if (!navigator.requestMIDIAccess) {
+          midiStatusText = "非対応ブラウザ";
+          setStatus("このブラウザは Web MIDI に非対応です（Chrome 等をお試しください）。");
+          return;
+        }
+        try {
+          const access = await navigator.requestMIDIAccess();
+          const inputs = Array.from(access.inputs.values());
+          inputs.forEach((input) => {
+            input.onmidimessage = (ev) => {
+              const [cmd, note, vel] = ev.data;
+              if ((cmd & 0xf0) === 0x90 && vel > 0) triggerNote(note, vel);
+            };
+          });
+          midiStatusText = inputs.length ? `${inputs.length}台接続` : "入力デバイスなし";
+          setStatus(`Web MIDI 状態：${midiStatusText}`);
+        } catch {
+          midiStatusText = "接続失敗";
+          setStatus("Web MIDI の接続に失敗しました。");
+        }
+      }
+
+      $("processAllBtn").addEventListener("click", processAllLoaded);
+      $("demoAllBtn").addEventListener("click", async () => {
+        zones.forEach((z) => synthesizeDemoZone(z));
+        renderSlots();
+        await processAllLoaded();
+      });
+      $("midiBtn").addEventListener("click", connectMIDI);
+      $("exportJsonBtn").addEventListener("click", () => {
+        const exportObj = {
+          preset_name: "noise_driven_v4_6_5pt_keyscaling",
+          key_scaling: {
+            breakpoints_midi: [24, 36, 48, 60, 72],
+            q: [Number($("ksQC1").value), Number($("ksQC2").value), Number($("ksQC3").value), Number($("ksQC4").value), Number($("ksQC5").value)],
+            peaks: [Number($("ksPeaksC1").value), Number($("ksPeaksC2").value), Number($("ksPeaksC3").value), Number($("ksPeaksC4").value), Number($("ksPeaksC5").value)],
+            decay_sec: [Number($("ksDecayC1").value), Number($("ksDecayC2").value), Number($("ksDecayC3").value), Number($("ksDecayC4").value), Number($("ksDecayC5").value)],
+            atk_freq_hz: [Number($("ksAtkFreqC1").value), Number($("ksAtkFreqC2").value), Number($("ksAtkFreqC3").value), Number($("ksAtkFreqC4").value), Number($("ksAtkFreqC5").value)],
+            atk_amt: [Number($("ksAtkAmtC1").value), Number($("ksAtkAmtC2").value), Number($("ksAtkAmtC3").value), Number($("ksAtkAmtC4").value), Number($("ksAtkAmtC5").value)],
+            body_amt: [Number($("ksBodyC1").value), Number($("ksBodyC2").value), Number($("ksBodyC3").value), Number($("ksBodyC4").value), Number($("ksBodyC5").value)],
+          },
+          global: {
+            qSlope: Number($("qSlope").value),
+            fftMode: $("fftMode").value,
+            atkDecay: Number($("atkDecay").value),
+            atkMix: Number($("atkMix").value),
+            bodyMix: Number($("bodyMix").value),
+            durSec: Number($("durSec").value),
+            decayScale: Number($("decayScale").value),
+            masterVol: Number($("masterVol").value),
+          },
+          zones: zones.filter((z) => z.bands).map((z) => {
+            const zp = getZoneParams(z);
+            return {
+              id: z.id, midi: z.midi, f0: z.f0,
+              fftSize: zp.fftSize, minHz: z.minHz,
+              usedPeaks: zp.maxPeaks, usedBaseQ: zp.baseQ,
+              bands: z.bands
+            };
+          }),
+        };
+        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "noise_driven_v4_6_5pt_keyscaling.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      drawCurves();
+      renderSlots();
+      buildKeyboard();
+    })();
+  </script>
+</body>
+</html>
