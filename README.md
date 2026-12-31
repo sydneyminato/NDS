@@ -72,3 +72,5 @@ Unlike traditional PCM samplers or SoundFonts that store megabytes to gigabytes 
 1. Open `index.html` in a Web MIDI-compatible browser (e.g., Google Chrome), or visit the GitHub Pages demo.
 2. Click **"Import JSON（設定・バンド復元）"** and load `noise_driven_v4_6_5pt_keyscaling.json`.
 3. Click **"Web MIDI 接続"** to play via a MIDI keyboard or DAW virtual MIDI bus (e.g., macOS IAC Driver), or use the on-screen keyboard.
+
+**[▶ ブラウザで今すぐ試す（Live Demo）](https://sydneyminato.github.io/NDS/)**
