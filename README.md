@@ -19,7 +19,7 @@ Unlike traditional PCM samplers or SoundFonts that store megabytes to gigabytes 
 2. **5-Point Continuous Key Scaling** (`C1 / C2 / C3 / C4 / C5`) interpolating Q-factor, band count, decay duration, attack frequency/amount, and body resonance across the keyboard.
 3. **Decoupled Attack & Body Resonance Layers** generated dynamically from white noise bursts and low-frequency bandpass filtering (60–110 Hz).
 
-**NDS（Noise-Driven Synthesis / ノイズ駆動合成方式）** は、生のPCM波形データを一切保持せず、**ホワイトノイズ**と**わずか数KBのバンドパス設計図（中心周波数・Q値・ゲイン・減衰時間）**のみから、演奏可能なアコースティック音色を再合成する新方式の音源アーキテクチャです。
+**NDS（Noise-Driven Synthesis / ノイズ駆動合成方式）** は、生のPCM波形データを一切保持せず、**ホワイトノイズ**と**わずか数KBのバンドパス設計図（中心周波数・Q値・ゲイン・減衰時間）** のみから、演奏可能なアコースティック音色を再合成する新方式の音源アーキテクチャです。
 
 ---
 
