@@ -10,7 +10,8 @@
 
 ---
 <img width="1365" height="945" alt="スクリーンショット 2026-12-31 11 19 12" src="https://github.com/user-attachments/assets/97520907-bb13-426d-b886-403eca8d4670" />
-<img width="1366" height="948" alt="スクリーンショット 2026-12-31 11 19 35" src="https://github.com/user-attachments/assets/68c9c34b-96fe-4e9c-9329-17eefc1cc4a6" />
+<img width="1365" height="449" alt="スクリーンショット 2026-12-31 11 25 48" src="https://github.com/user-attachments/assets/6c44b010-9f9d-4691-8ed1-26f5cbf540cd" />
+
 
 ## 1. Overview (概要)
 
