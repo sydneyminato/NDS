@@ -9,7 +9,15 @@
 - **License:** MIT License (Code) / CC BY 4.0 (Documentation & Audio Demo)
 
 ---
+## Screenshots (動作画面)
+
+### 9ゾーン別スロット & 5点キーボードスケーリング
+（ここに1枚目をドラッグ＆ドロップ）
+
 <img width="1365" height="945" alt="スクリーンショット 2026-12-31 11 19 12" src="https://github.com/user-attachments/assets/97520907-bb13-426d-b886-403eca8d4670" />
+### 5点スケーリンググラフ・グローバルパラメータ & テスト鍵盤
+（ここに2枚目をドラッグ＆ドロップ）
+
 <img width="1365" height="449" alt="スクリーンショット 2026-12-31 11 25 48" src="https://github.com/user-attachments/assets/6c44b010-9f9d-4691-8ed1-26f5cbf540cd" />
 
 
